@@ -1,0 +1,1413 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Futures Trading Journal (Offline)</title>
+  <style>
+    :root{
+      --bg:#0b0f14;
+      --panel:#0f1620;
+      --panel2:#0c121b;
+      --text:#e7eef8;
+      --muted:#9fb0c7;
+      --line:#1b2736;
+      --accent:#56b6ff;
+      --good:#2ee59d;
+      --bad:#ff5f6d;
+      --warn:#ffcc66;
+      --chip:#0b1b2b;
+      --shadow: 0 8px 22px rgba(0,0,0,.45);
+      --radius: 14px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:var(--sans);
+      background: radial-gradient(1200px 700px at 15% 10%, rgba(86,182,255,.12), transparent 55%),
+                  radial-gradient(900px 600px at 85% 30%, rgba(46,229,157,.10), transparent 60%),
+                  var(--bg);
+      color:var(--text);
+    }
+    .wrap{max-width:1200px; margin:0 auto; padding:18px}
+    .topbar{
+      display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap;
+      padding:14px; background: rgba(15,22,32,.78); border:1px solid var(--line);
+      border-radius: var(--radius); box-shadow: var(--shadow); backdrop-filter: blur(8px);
+      position:sticky; top:10px; z-index:5;
+    }
+    .brand{display:flex; flex-direction:column; gap:4px}
+    .brand h1{margin:0; font-size:16px; letter-spacing:.2px}
+    .brand .sub{color:var(--muted); font-size:12px}
+    .actions{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+    button{
+      border:1px solid var(--line);
+      background: linear-gradient(180deg, rgba(17,27,41,.95), rgba(12,18,27,.95));
+      color:var(--text);
+      padding:10px 12px; border-radius:12px; cursor:pointer;
+      box-shadow: 0 6px 16px rgba(0,0,0,.35);
+      font-weight:600; font-size:13px;
+    }
+    button:hover{border-color: rgba(86,182,255,.45)}
+    button.primary{
+      border-color: rgba(86,182,255,.55);
+      background: linear-gradient(180deg, rgba(86,182,255,.18), rgba(12,18,27,.95));
+    }
+    button.danger{
+      border-color: rgba(255,95,109,.55);
+      background: linear-gradient(180deg, rgba(255,95,109,.14), rgba(12,18,27,.95));
+    }
+    button.ghost{background: transparent; box-shadow:none;}
+    .pill{
+      font-family: var(--mono);
+      background: rgba(11,27,43,.65); border:1px solid var(--line);
+      padding:7px 10px; border-radius:999px; font-size:12px; color:var(--muted);
+    }
+
+    .grid{
+      margin-top:14px;
+      display:grid;
+      grid-template-columns: 1.08fr .92fr;
+      gap:14px;
+    }
+    @media (max-width: 980px){
+      .grid{grid-template-columns: 1fr}
+      .topbar{position:static}
+    }
+
+    .card{
+      background: rgba(15,22,32,.78);
+      border:1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .card .hd{
+      padding:12px 14px; border-bottom:1px solid var(--line);
+      display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+      background: rgba(12,18,27,.65);
+    }
+    .card .hd .title{font-weight:800; font-size:13px; letter-spacing:.2px}
+    .card .bd{padding:14px}
+
+    .row{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:10px;
+      margin-bottom:10px;
+    }
+    @media (max-width: 560px){
+      .row{grid-template-columns:1fr}
+    }
+    label{display:flex; flex-direction:column; gap:6px; font-size:12px; color:var(--muted)}
+    input, select, textarea{
+      width:100%;
+      background: rgba(10,16,24,.85);
+      border:1px solid var(--line);
+      border-radius:12px;
+      padding:10px 10px;
+      color:var(--text);
+      outline:none;
+      font-size:14px;
+    }
+    input:focus, select:focus, textarea:focus{
+      border-color: rgba(86,182,255,.6);
+      box-shadow: 0 0 0 3px rgba(86,182,255,.12);
+    }
+    textarea{min-height:120px; resize:vertical}
+    .seg{display:flex; gap:8px; flex-wrap:wrap; align-items:center;}
+    .chip{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:8px 10px;
+      border-radius: 999px;
+      border:1px solid var(--line);
+      background: rgba(11,27,43,.55);
+      font-size:12px; color:var(--muted);
+      font-family: var(--mono);
+      user-select:none;
+    }
+    .chip b{color:var(--text); font-family:var(--sans)}
+    .kpis{
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap:10px;
+    }
+    @media (max-width: 980px){
+      .kpis{grid-template-columns: repeat(2, 1fr)}
+    }
+    .kpi{
+      padding:12px; border-radius: 14px;
+      border:1px solid var(--line);
+      background: rgba(11,18,27,.65);
+    }
+    .kpi .k{color:var(--muted); font-size:12px}
+    .kpi .v{font-size:18px; font-weight:900; margin-top:6px; font-family:var(--mono)}
+    .kpi .v.good{color:var(--good)}
+    .kpi .v.bad{color:var(--bad)}
+    .kpi .v.warn{color:var(--warn)}
+
+    .tableWrap{
+      width:100%;
+      overflow:auto;
+      border:1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(11,18,27,.55);
+    }
+    table{
+      width:100%;
+      border-collapse:collapse;
+      min-width: 980px;
+    }
+    th, td{
+      padding:10px 10px;
+      border-bottom:1px solid rgba(27,39,54,.75);
+      text-align:left;
+      font-size:12px;
+      vertical-align:top;
+      white-space:nowrap;
+    }
+    th{color:var(--muted); font-weight:800; background: rgba(12,18,27,.65)}
+    tr:hover td{background: rgba(86,182,255,.05)}
+    .tag{
+      font-family: var(--mono);
+      font-size:11px;
+      padding:4px 8px;
+      border-radius:999px;
+      border:1px solid var(--line);
+      background: rgba(11,27,43,.55);
+      color: var(--muted);
+      display:inline-flex; align-items:center; gap:6px;
+    }
+    .tag.good{color: var(--good); border-color: rgba(46,229,157,.35)}
+    .tag.bad{color: var(--bad); border-color: rgba(255,95,109,.35)}
+    .tag.warn{color: var(--warn); border-color: rgba(255,204,102,.35)}
+    .miniBtns{display:flex; gap:6px; align-items:center}
+    .miniBtns button{padding:7px 9px; border-radius:10px; font-size:12px}
+    .notePreview{max-width:220px; overflow:hidden; text-overflow:ellipsis; color: var(--muted);}
+
+    .modalBack{
+      position:fixed; inset:0;
+      background: rgba(0,0,0,.6);
+      display:none; align-items:center; justify-content:center;
+      padding:18px; z-index:20;
+    }
+    .modal{
+      max-width: 900px; width:100%;
+      background: rgba(15,22,32,.92);
+      border:1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 20px 70px rgba(0,0,0,.6);
+      overflow:hidden;
+    }
+    .modal .mhd{
+      padding:12px 14px; border-bottom:1px solid var(--line);
+      display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;
+      background: rgba(12,18,27,.75);
+    }
+    .modal .mbd{padding:14px}
+    .modal pre{
+      white-space:pre-wrap; margin:0;
+      background: rgba(10,16,24,.85);
+      border:1px solid var(--line);
+      padding:12px; border-radius:12px;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size:12px;
+    }
+
+    .authScreen{min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px;}
+    .authBox{
+      width:100%;
+      max-width:560px;
+      background: rgba(15,22,32,.86);
+      border:1px solid var(--line);
+      border-radius:18px;
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .authBox .hd{padding:14px 16px; border-bottom:1px solid var(--line); background: rgba(12,18,27,.65);}
+    .authBox .hd h2{margin:0; font-size:16px}
+    .authBox .hd p{margin:6px 0 0; color:var(--muted); font-size:12px}
+    .authBox .bd{padding:16px}
+    .hint{
+      margin-top:10px;
+      padding:10px 12px;
+      background: rgba(11,27,43,.55);
+      border:1px solid var(--line);
+      border-radius: 14px;
+      color: var(--muted);
+      font-size:12px;
+      line-height:1.45;
+    }
+    .error{
+      margin-top:10px; padding:10px 12px;
+      border-radius: 14px;
+      border:1px solid rgba(255,95,109,.35);
+      background: rgba(255,95,109,.10);
+      color: #ffd6da;
+      font-size:12px;
+      display:none;
+      white-space:pre-line;
+    }
+    .ok{
+      margin-top:10px; padding:10px 12px;
+      border-radius: 14px;
+      border:1px solid rgba(46,229,157,.35);
+      background: rgba(46,229,157,.10);
+      color: #d8ffef;
+      font-size:12px;
+      display:none;
+      white-space:pre-line;
+    }
+    .footerNote{margin-top:14px; color: var(--muted); font-size:12px; line-height:1.45;}
+    .muted{color:var(--muted)}
+    .mono{font-family: var(--mono)}
+  </style>
+</head>
+
+<body>
+<!-- AUTH -->
+<section id="auth" class="authScreen">
+  <div class="authBox">
+    <div class="hd">
+      <h2>🔐 Trading Journal — Unlock</h2>
+      <p>Offline (local). Data per-user disimpan terenkripsi di browser kamu.</p>
+    </div>
+    <div class="bd">
+      <div class="row">
+        <label>
+          Clue / Inisial (username)
+          <input id="authUser" placeholder="misal: NUUS / BROTRADER" autocomplete="username" />
+        </label>
+        <label>
+          Password
+          <input id="authPass" type="password" placeholder="password" autocomplete="current-password" />
+        </label>
+      </div>
+
+      <div class="row">
+        <label>
+          Mode
+          <select id="authMode">
+            <option value="auto">Auto (Create kalau belum ada, Unlock kalau sudah ada)</option>
+            <option value="create">Create new vault</option>
+            <option value="unlock">Unlock existing vault</option>
+          </select>
+        </label>
+
+        <label>
+          (Opsional) Import file saat unlock
+          <input id="authImport" type="file" accept=".json,application/json" />
+        </label>
+      </div>
+
+      <div class="seg">
+        <button class="primary" id="btnAuth">Unlock</button>
+        <button class="ghost" id="btnAuthClear">Reset input</button>
+      </div>
+
+      <div class="error" id="authErr"></div>
+      <div class="ok" id="authOk"></div>
+
+      <div class="hint">
+        <b>Catatan penting:</b><br/>
+        • Kalau kamu belum pernah bikin user, pilih <span class="mono">Auto</span> lalu klik <b>Unlock</b> → dia akan otomatis <b>Create</b> vault baru.<br/>
+        • Kalau kamu mau pindah device: lakukan <b>Export</b> di device lama → <b>Import</b> di device baru → unlock pakai clue+pw yang sama.<br/><br/>
+        <b>Wajib:</b> buka lewat <span class="mono">HTTPS</span> (GitHub Pages) atau <span class="mono">localhost</span>. Kalau buka <span class="mono">file://</span>, fitur encrypt bisa gagal.
+      </div>
+
+      <div class="footerNote">
+        Ini web static, jadi <b>tidak ada cloud sync otomatis</b>. Tapi data bisa dipindah dengan export/import.
+        Semua perhitungan di sini adalah estimasi sederhana (belum termasuk fee/funding/slippage).
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- APP -->
+<section id="app" style="display:none;">
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <h1>📒 Futures Trading Journal</h1>
+        <div class="sub">Real-time calc • Offline • Dark mode • Export/Import</div>
+      </div>
+
+      <div class="actions">
+        <div class="pill">User: <span id="who" class="mono"></span></div>
+        <button id="btnExport" class="primary">Export JSON</button>
+        <button id="btnImport" class="">Import JSON</button>
+        <input id="fileImport" type="file" accept=".json,application/json" style="display:none;">
+        <button id="btnLock" class="danger">Lock</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- LEFT: FORM -->
+      <div class="card">
+        <div class="hd">
+          <div class="title">1) Setup Trade (Auto Calculation)</div>
+          <div class="seg">
+            <button id="btnNew" class="primary">+ New Trade</button>
+            <span class="chip"><b>Mode</b> <span id="modeLabel">Create</span></span>
+          </div>
+        </div>
+
+        <div class="bd">
+          <div class="row">
+            <label>Date & time
+              <input id="f_dt" type="datetime-local" />
+            </label>
+            <label>Pair / Asset
+              <input id="f_pair" placeholder="BTCUSDT / ETHUSDT / dll" />
+            </label>
+          </div>
+
+          <div class="row">
+            <label>Position type
+              <select id="f_side">
+                <option value="LONG">Long</option>
+                <option value="SHORT">Short</option>
+              </select>
+            </label>
+            <label>Entry price
+              <input id="f_entry" type="number" step="0.00000001" placeholder="e.g. 100000" />
+            </label>
+          </div>
+
+          <div class="row">
+            <label>Margin (USDT)
+              <input id="f_margin" type="number" step="0.01" placeholder="e.g. 50" />
+            </label>
+            <label>Leverage (x)
+              <input id="f_lev" type="number" step="0.1" placeholder="e.g. 40" />
+            </label>
+          </div>
+
+          <div class="card" style="margin-top:10px;">
+            <div class="hd">
+              <div class="title">2) SL / TP Dual Mode</div>
+              <div class="seg"><span class="tag warn">Tip: isi salah satu → yang lain auto</span></div>
+            </div>
+            <div class="bd">
+              <div class="row">
+                <label>Stop Loss % (e.g. 0.3)
+                  <input id="f_sl_pct" type="number" step="0.0001" placeholder="0.3" />
+                </label>
+                <label>Stop Loss price
+                  <input id="f_sl_price" type="number" step="0.00000001" placeholder="auto" />
+                </label>
+              </div>
+
+              <div class="row">
+                <label>Take Profit % (e.g. 1.2)
+                  <input id="f_tp_pct" type="number" step="0.0001" placeholder="1.2" />
+                </label>
+                <label>Take Profit price
+                  <input id="f_tp_price" type="number" step="0.00000001" placeholder="auto" />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:10px;">
+            <div class="hd">
+              <div class="title">3) Real-time Output (Fokus Angka)</div>
+              <div class="seg"><span class="tag" id="calcBadge">—</span></div>
+            </div>
+            <div class="bd">
+              <div class="kpis">
+                <div class="kpi">
+                  <div class="k">Position size (margin × lev)</div>
+                  <div class="v" id="o_pos">—</div>
+                </div>
+                <div class="kpi">
+                  <div class="k">SL impact to margin</div>
+                  <div class="v bad" id="o_sl_imp">—</div>
+                </div>
+                <div class="kpi">
+                  <div class="k">TP impact to margin</div>
+                  <div class="v good" id="o_tp_imp">—</div>
+                </div>
+                <div class="kpi">
+                  <div class="k">RR (TP% / SL%)</div>
+                  <div class="v warn" id="o_rr">—</div>
+                </div>
+              </div>
+
+              <div class="row" style="margin-top:10px;">
+                <div class="kpi">
+                  <div class="k">SL price</div>
+                  <div class="v bad" id="o_sl_price">—</div>
+                  <div class="k" style="margin-top:6px;">Est. Loss (USDT)</div>
+                  <div class="v bad" id="o_sl_pnl">—</div>
+                </div>
+                <div class="kpi">
+                  <div class="k">TP price</div>
+                  <div class="v good" id="o_tp_price">—</div>
+                  <div class="k" style="margin-top:6px;">Est. Profit (USDT)</div>
+                  <div class="v good" id="o_tp_pnl">—</div>
+                </div>
+              </div>
+
+              <div class="hint" style="margin-top:10px;">
+                <b>Interpretasi cepat:</b> Gerak harga (%) × leverage = dampak ke margin (%).<br/>
+                Contoh: SL 0.3% dan 40x → 12% margin.
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:10px;">
+            <div class="hd">
+              <div class="title">4) Reason / Journal Note (Wajib)</div>
+              <div class="seg"><span class="tag warn">Bantu evaluasi & disiplin</span></div>
+            </div>
+            <div class="bd">
+              <label>Reason / alasan entry (setup, TF, S/R, pattern, invalidasi)
+                <textarea id="f_note" placeholder="Tulis alasan kamu di sini..."></textarea>
+              </label>
+            </div>
+          </div>
+
+          <div class="seg" style="margin-top:12px;">
+            <button id="btnSave" class="primary">Save Trade</button>
+            <button id="btnMarkUnset" class="">⬜ Belum dinilai</button>
+            <button id="btnMarkGood" class="">✅ Analisis benar</button>
+            <button id="btnMarkBad" class="">❌ Analisis salah</button>
+            <button id="btnDelete" class="danger">Delete</button>
+          </div>
+
+          <div class="hint" style="margin-top:10px;">
+            <b>Status:</b> kamu bisa set manual setelah trade selesai. Statistik pakai status ini.
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: STATS + TABLE -->
+      <div class="card">
+        <div class="hd">
+          <div class="title">Trade Log + Statistik</div>
+          <div class="seg">
+            <span class="tag">Total: <span id="s_total" class="mono">0</span></span>
+            <span class="tag good">✅ <span id="s_win" class="mono">0</span></span>
+            <span class="tag bad">❌ <span id="s_loss" class="mono">0</span></span>
+            <span class="tag warn">Win rate: <span id="s_wr" class="mono">0%</span></span>
+          </div>
+        </div>
+
+        <div class="bd">
+          <div class="kpis">
+            <div class="kpi">
+              <div class="k">Avg profit impact % (✅)</div>
+              <div class="v good" id="s_ap">—</div>
+            </div>
+            <div class="kpi">
+              <div class="k">Avg loss impact % (❌)</div>
+              <div class="v bad" id="s_al">—</div>
+            </div>
+            <div class="kpi">
+              <div class="k">Avg RR (TP%/SL%)</div>
+              <div class="v warn" id="s_arr">—</div>
+            </div>
+            <div class="kpi">
+              <div class="k">Quality check</div>
+              <div class="v" id="s_qc">—</div>
+            </div>
+          </div>
+
+          <div class="row" style="margin-top:10px;">
+            <label>Search (pair / note)
+              <input id="q" placeholder="e.g. BTC / support / H&S" />
+            </label>
+            <label>Filter result
+              <select id="filter">
+                <option value="ALL">All</option>
+                <option value="UNSET">⬜ Belum dinilai</option>
+                <option value="WIN">✅ Benar</option>
+                <option value="LOSS">❌ Salah</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="tableWrap" style="margin-top:10px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Pair</th>
+                  <th>Side</th>
+                  <th>Entry</th>
+                  <th>SL (price + %)</th>
+                  <th>TP (price + %)</th>
+                  <th>Lev</th>
+                  <th>Margin</th>
+                  <th>Pos size</th>
+                  <th>SL impact %</th>
+                  <th>TP impact %</th>
+                  <th>Result</th>
+                  <th>Note</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="hint" style="margin-top:10px;">
+            Kolom impact% = (price move%) × leverage. PnL USDT = position_size × price move%.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MODAL -->
+<div class="modalBack" id="modalBack">
+  <div class="modal">
+    <div class="mhd">
+      <div class="title" id="mTitle">Detail</div>
+      <div class="seg"><button id="mClose">Close</button></div>
+    </div>
+    <div class="mbd"><pre id="mBody"></pre></div>
+  </div>
+</div>
+
+<script>
+/* ------------------------------
+   Helpers
+--------------------------------*/
+const $ = (id) => document.getElementById(id);
+
+const fmt = {
+  num(n, dp=2){
+    if (n === null || n === undefined || Number.isNaN(n)) return '—';
+    const x = Number(n);
+    return x.toLocaleString(undefined, {maximumFractionDigits: dp, minimumFractionDigits: dp});
+  },
+  pct(n, dp=2){
+    if (n === null || n === undefined || Number.isNaN(n)) return '—';
+    return `${fmt.num(n, dp)}%`;
+  },
+  money(n, dp=2){
+    if (n === null || n === undefined || Number.isNaN(n)) return '—';
+    return `${fmt.num(n, dp)} USDT`;
+  },
+  dt(iso){
+    if (!iso) return '—';
+    try{
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return iso;
+      return d.toLocaleString();
+    }catch{ return iso; }
+  }
+};
+
+function round(n, dp=8){
+  if (!Number.isFinite(n)) return null;
+  const p = Math.pow(10, dp);
+  return Math.round(n*p)/p;
+}
+function uuid(){
+  return (crypto && crypto.randomUUID)
+    ? crypto.randomUUID()
+    : (Date.now().toString(36) + Math.random().toString(36).slice(2));
+}
+
+/* ------------------------------
+   Crypto (WebCrypto AES-GCM)
+--------------------------------*/
+const APP_NS = 'fj_offline_v1';
+const VAULT_INDEX_KEY = `${APP_NS}:vaultIndex`;
+
+function bufToB64(buf){
+  const bytes = new Uint8Array(buf);
+  let bin = '';
+  for (let i=0;i<bytes.length;i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+function b64ToBuf(b64){
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+  return bytes.buffer;
+}
+async function sha256(text){
+  const enc = new TextEncoder().encode(text);
+  const digest = await crypto.subtle.digest('SHA-256', enc);
+  return bufToB64(digest).replaceAll('=','');
+}
+async function deriveKey(password, saltB64){
+  const enc = new TextEncoder();
+  const baseKey = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name:'PBKDF2', salt:new Uint8Array(b64ToBuf(saltB64)), iterations:210000, hash:'SHA-256' },
+    baseKey,
+    { name:'AES-GCM', length:256 },
+    false,
+    ['encrypt','decrypt']
+  );
+}
+function randB64(bytes=16){
+  const arr = new Uint8Array(bytes);
+  crypto.getRandomValues(arr);
+  return bufToB64(arr.buffer);
+}
+async function encryptJSON(key, obj){
+  const ivB64 = randB64(12);
+  const iv = new Uint8Array(b64ToBuf(ivB64));
+  const enc = new TextEncoder().encode(JSON.stringify(obj));
+  const ct = await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, enc);
+  return { ivB64, ctB64: bufToB64(ct) };
+}
+async function decryptJSON(key, ivB64, ctB64){
+  const iv = new Uint8Array(b64ToBuf(ivB64));
+  const ct = b64ToBuf(ctB64);
+  const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv}, key, ct);
+  const txt = new TextDecoder().decode(pt);
+  return JSON.parse(txt);
+}
+
+/* ------------------------------
+   Storage
+--------------------------------*/
+function loadVaultIndex(){
+  try{ return JSON.parse(localStorage.getItem(VAULT_INDEX_KEY) || '{}'); }
+  catch{ return {}; }
+}
+function saveVaultIndex(obj){
+  localStorage.setItem(VAULT_INDEX_KEY, JSON.stringify(obj));
+}
+function vaultKey(userHash){ return `${APP_NS}:vault:${userHash}`; }
+
+let session = {
+  user: null, userHash: null, key: null, vaultMeta: null,
+  data: { version: 1, trades: [] }
+};
+
+async function vaultExists(userHash){
+  return localStorage.getItem(vaultKey(userHash)) != null;
+}
+
+async function createVault(user, password){
+  const userHash = await sha256(user.trim().toLowerCase());
+  const saltB64 = randB64(16);
+  const key = await deriveKey(password, saltB64);
+
+  const data = { version:1, createdAt:new Date().toISOString(), trades:[] };
+  const {ivB64, ctB64} = await encryptJSON(key, data);
+
+  const meta = { user, userHash, saltB64, ivB64, updatedAt:new Date().toISOString() };
+  localStorage.setItem(vaultKey(userHash), JSON.stringify({ meta, ctB64 }));
+
+  const index = loadVaultIndex();
+  index[userHash] = { user, saltB64, updatedAt: meta.updatedAt };
+  saveVaultIndex(index);
+
+  return { userHash, key, meta, data };
+}
+
+async function unlockVault(user, password){
+  const userHash = await sha256(user.trim().toLowerCase());
+  const raw = localStorage.getItem(vaultKey(userHash));
+  if (!raw) throw new Error('Vault tidak ditemukan untuk clue ini. Pilih Create new vault atau clue yang benar.');
+
+  const payload = JSON.parse(raw);
+  const meta = payload.meta;
+  const ctB64 = payload.ctB64;
+
+  const key = await deriveKey(password, meta.saltB64);
+  const data = await decryptJSON(key, meta.ivB64, ctB64);
+  return { userHash, key, meta, data };
+}
+
+async function saveVault(){
+  if (!session.userHash || !session.key) return;
+  const {ivB64, ctB64} = await encryptJSON(session.key, session.data);
+  session.vaultMeta.ivB64 = ivB64;
+  session.vaultMeta.updatedAt = new Date().toISOString();
+
+  localStorage.setItem(vaultKey(session.userHash), JSON.stringify({ meta: session.vaultMeta, ctB64 }));
+
+  const index = loadVaultIndex();
+  index[session.userHash] = { user: session.user, saltB64: session.vaultMeta.saltB64, updatedAt: session.vaultMeta.updatedAt };
+  saveVaultIndex(index);
+}
+
+async function importVaultFromFile(fileText){
+  const obj = JSON.parse(fileText);
+  if (!obj || obj.app !== APP_NS || !obj.meta || !obj.ctB64) throw new Error('File import tidak valid untuk app ini.');
+
+  localStorage.setItem(vaultKey(obj.meta.userHash), JSON.stringify({ meta: obj.meta, ctB64: obj.ctB64 }));
+  const index = loadVaultIndex();
+  index[obj.meta.userHash] = { user: obj.meta.user, saltB64: obj.meta.saltB64, updatedAt: obj.meta.updatedAt || new Date().toISOString() };
+  saveVaultIndex(index);
+  return obj.meta.userHash;
+}
+
+function exportCurrentVaultJSON(){
+  const raw = localStorage.getItem(vaultKey(session.userHash));
+  if (!raw) throw new Error('Vault kosong / tidak ditemukan.');
+  const payload = JSON.parse(raw);
+  return JSON.stringify({ app: APP_NS, exportedAt: new Date().toISOString(), meta: payload.meta, ctB64: payload.ctB64 }, null, 2);
+}
+
+/* ------------------------------
+   Trade calculations
+--------------------------------*/
+function calcTrade(input){
+  const side = input.side || 'LONG';
+  const entry = Number(input.entry);
+  const margin = Number(input.margin);
+  const lev = Number(input.lev);
+
+  const slPct = Number(input.slPct); // 0.3 means 0.3%
+  const tpPct = Number(input.tpPct);
+
+  const okEntry = Number.isFinite(entry) && entry > 0;
+  const okMargin = Number.isFinite(margin) && margin >= 0;
+  const okLev = Number.isFinite(lev) && lev > 0;
+
+  const positionSize = (okMargin && okLev) ? margin * lev : null;
+
+  let slPrice = null, tpPrice = null;
+  if (okEntry && Number.isFinite(slPct) && slPct > 0){
+    const p = slPct/100;
+    slPrice = side === 'LONG' ? entry*(1-p) : entry*(1+p);
+  }
+  if (okEntry && Number.isFinite(tpPct) && tpPct > 0){
+    const p = tpPct/100;
+    tpPrice = side === 'LONG' ? entry*(1+p) : entry*(1-p);
+  }
+
+  const slImpact = (Number.isFinite(slPct) && okLev) ? slPct * lev : null;
+  const tpImpact = (Number.isFinite(tpPct) && okLev) ? tpPct * lev : null;
+
+  const lossUSDT = (positionSize!=null && Number.isFinite(slPct)) ? positionSize * (slPct/100) : null;
+  const profitUSDT = (positionSize!=null && Number.isFinite(tpPct)) ? positionSize * (tpPct/100) : null;
+
+  const rr = (Number.isFinite(slPct) && slPct>0 && Number.isFinite(tpPct) && tpPct>0) ? (tpPct/slPct) : null;
+
+  return { positionSize, slPrice, tpPrice, slImpact, tpImpact, lossUSDT, profitUSDT, rr, ok: okEntry && okMargin && okLev };
+}
+
+function pctFromPrice(entry, price, side, kind){
+  const e = Number(entry), p = Number(price);
+  if (!Number.isFinite(e) || e<=0 || !Number.isFinite(p) || p<=0) return null;
+
+  let move = null;
+  if (side === 'LONG'){
+    move = (kind==='SL') ? (e - p)/e : (p - e)/e;
+  }else{
+    move = (kind==='SL') ? (p - e)/e : (e - p)/e;
+  }
+  if (!Number.isFinite(move)) return null;
+  return Math.abs(move)*100;
+}
+
+/* ------------------------------
+   UI state
+--------------------------------*/
+let currentId = null;
+let lastEdited = null;
+
+function newTradeTemplate(){
+  const now = new Date();
+  const pad = (n)=> String(n).padStart(2,'0');
+  const dtLocal = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  return {
+    id: uuid(),
+    dt: dtLocal,
+    pair: 'BTCUSDT',
+    side: 'LONG',
+    entry: '',
+    margin: '',
+    lev: '',
+    slPct: '',
+    slPrice: '',
+    tpPct: '',
+    tpPrice: '',
+    note: '',
+    status: null,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+}
+
+function getForm(){
+  return {
+    dt: $('f_dt').value,
+    pair: $('f_pair').value.trim(),
+    side: $('f_side').value,
+    entry: $('f_entry').value,
+    margin: $('f_margin').value,
+    lev: $('f_lev').value,
+    slPct: $('f_sl_pct').value,
+    slPrice: $('f_sl_price').value,
+    tpPct: $('f_tp_pct').value,
+    tpPrice: $('f_tp_price').value,
+    note: $('f_note').value
+  };
+}
+
+function setForm(t){
+  $('f_dt').value = t.dt || '';
+  $('f_pair').value = t.pair || '';
+  $('f_side').value = t.side || 'LONG';
+  $('f_entry').value = t.entry ?? '';
+  $('f_margin').value = t.margin ?? '';
+  $('f_lev').value = t.lev ?? '';
+  $('f_sl_pct').value = t.slPct ?? '';
+  $('f_sl_price').value = t.slPrice ?? '';
+  $('f_tp_pct').value = t.tpPct ?? '';
+  $('f_tp_price').value = t.tpPrice ?? '';
+  $('f_note').value = t.note ?? '';
+
+  currentId = t.id;
+  $('modeLabel').textContent = 'Edit';
+  syncCalcUI();
+  syncStatusButtons(t.status);
+}
+
+function syncStatusButtons(status){
+  const badge = $('calcBadge');
+  if (status === true){
+    badge.className = 'tag good';
+    badge.textContent = '✅ Analisis benar';
+  }else if (status === false){
+    badge.className = 'tag bad';
+    badge.textContent = '❌ Analisis salah';
+  }else{
+    badge.className = 'tag warn';
+    badge.textContent = '⬜ Belum dinilai';
+  }
+}
+
+function syncCalcUI(){
+  const f = getForm();
+  const side = f.side;
+
+  const entry = Number(f.entry);
+  const slPrice = Number(f.slPrice);
+  const tpPrice = Number(f.tpPrice);
+
+  let slPct = f.slPct === '' ? NaN : Number(f.slPct);
+  let tpPct = f.tpPct === '' ? NaN : Number(f.tpPct);
+
+  if (lastEdited === 'sl_price'){
+    const pct = pctFromPrice(entry, slPrice, side, 'SL');
+    if (pct != null){
+      $('f_sl_pct').value = round(pct, 6);
+      slPct = pct;
+    }
+  }
+  if (lastEdited === 'tp_price'){
+    const pct = pctFromPrice(entry, tpPrice, side, 'TP');
+    if (pct != null){
+      $('f_tp_pct').value = round(pct, 6);
+      tpPct = pct;
+    }
+  }
+
+  const c = calcTrade({
+    side,
+    entry,
+    margin: f.margin,
+    lev: f.lev,
+    slPct: Number.isFinite(slPct) ? slPct : NaN,
+    tpPct: Number.isFinite(tpPct) ? tpPct : NaN
+  });
+
+  if (lastEdited === 'sl_pct' && c.slPrice != null) $('f_sl_price').value = round(c.slPrice, 8);
+  if (lastEdited === 'tp_pct' && c.tpPrice != null) $('f_tp_price').value = round(c.tpPrice, 8);
+
+  $('o_pos').textContent = c.positionSize == null ? '—' : fmt.money(c.positionSize, 2);
+  $('o_sl_imp').textContent = c.slImpact == null ? '—' : fmt.pct(c.slImpact, 2);
+  $('o_tp_imp').textContent = c.tpImpact == null ? '—' : fmt.pct(c.tpImpact, 2);
+  $('o_rr').textContent = c.rr == null ? '—' : fmt.num(c.rr, 2);
+
+  $('o_sl_price').textContent = c.slPrice == null ? '—' : fmt.num(c.slPrice, 8);
+  $('o_tp_price').textContent = c.tpPrice == null ? '—' : fmt.num(c.tpPrice, 8);
+
+  $('o_sl_pnl').textContent = c.lossUSDT == null ? '—' : fmt.money(c.lossUSDT, 2);
+  $('o_tp_pnl').textContent = c.profitUSDT == null ? '—' : fmt.money(c.profitUSDT, 2);
+
+  const badge = $('calcBadge');
+  if (!c.ok){
+    badge.className = 'tag warn';
+    badge.textContent = 'Isi entry, margin, leverage';
+  }
+}
+
+/* ------------------------------
+   CRUD
+--------------------------------*/
+function getTrades(){ return session.data.trades || []; }
+function setTrades(arr){ session.data.trades = arr; }
+function findTrade(id){ return getTrades().find(t => t.id === id) || null; }
+
+function upsertTrade(tr){
+  const arr = [...getTrades()];
+  const idx = arr.findIndex(x => x.id === tr.id);
+  if (idx >= 0) arr[idx] = tr; else arr.unshift(tr);
+  setTrades(arr);
+}
+
+function deleteTrade(id){
+  setTrades(getTrades().filter(t => t.id !== id));
+  if (currentId === id) currentId = null;
+}
+
+function validateTrade(tr){
+  const errors = [];
+  if (!tr.dt) errors.push('Date & time wajib.');
+  if (!tr.pair) errors.push('Pair wajib.');
+  if (!tr.entry || Number(tr.entry) <= 0) errors.push('Entry wajib & > 0.');
+  if (tr.margin === '' || Number(tr.margin) < 0) errors.push('Margin wajib & >= 0.');
+  if (!tr.lev || Number(tr.lev) <= 0) errors.push('Leverage wajib & > 0.');
+  if (!tr.note || tr.note.trim().length < 3) errors.push('Reason/Note wajib (min 3 karakter).');
+  return errors;
+}
+
+function computeDerivedForRow(t){
+  const entry = Number(t.entry);
+  const side = t.side || 'LONG';
+
+  let slPct = t.slPct === '' ? NaN : Number(t.slPct);
+  let tpPct = t.tpPct === '' ? NaN : Number(t.tpPct);
+
+  if (!Number.isFinite(slPct) && t.slPrice !== '' && Number.isFinite(entry) && entry>0){
+    const p = pctFromPrice(entry, Number(t.slPrice), side, 'SL');
+    if (p != null) slPct = p;
+  }
+  if (!Number.isFinite(tpPct) && t.tpPrice !== '' && Number.isFinite(entry) && entry>0){
+    const p = pctFromPrice(entry, Number(t.tpPrice), side, 'TP');
+    if (p != null) tpPct = p;
+  }
+
+  const c = calcTrade({
+    side,
+    entry,
+    margin: t.margin,
+    lev: t.lev,
+    slPct: Number.isFinite(slPct) ? slPct : NaN,
+    tpPct: Number.isFinite(tpPct) ? tpPct : NaN
+  });
+
+  return { slPct, tpPct, ...c };
+}
+
+/* ------------------------------
+   Render
+--------------------------------*/
+function statusTag(status){
+  if (status === true) return `<span class="tag good">✅ Benar</span>`;
+  if (status === false) return `<span class="tag bad">❌ Salah</span>`;
+  return `<span class="tag warn">⬜ Unset</span>`;
+}
+
+function render(){
+  const q = $('q').value.trim().toLowerCase();
+  const filter = $('filter').value;
+
+  let arr = [...getTrades()];
+  if (q){
+    arr = arr.filter(t => (t.pair||'').toLowerCase().includes(q) || (t.note||'').toLowerCase().includes(q));
+  }
+  if (filter === 'UNSET') arr = arr.filter(t => t.status === null);
+  if (filter === 'WIN') arr = arr.filter(t => t.status === true);
+  if (filter === 'LOSS') arr = arr.filter(t => t.status === false);
+
+  const rows = arr.map(t => {
+    const d = computeDerivedForRow(t);
+    const pos = d.positionSize != null ? fmt.num(d.positionSize, 2) : '—';
+    const slImp = d.slImpact != null ? fmt.num(d.slImpact, 2) : '—';
+    const tpImp = d.tpImpact != null ? fmt.num(d.tpImpact, 2) : '—';
+
+    const slP = (d.slPrice != null) ? fmt.num(d.slPrice, 8) : (t.slPrice!==''? fmt.num(t.slPrice,8): '—');
+    const tpP = (d.tpPrice != null) ? fmt.num(d.tpPrice, 8) : (t.tpPrice!==''? fmt.num(t.tpPrice,8): '—');
+
+    const slPct = Number.isFinite(d.slPct) ? fmt.num(d.slPct, 4) : (t.slPct!==''? fmt.num(t.slPct,4): '—');
+    const tpPct = Number.isFinite(d.tpPct) ? fmt.num(d.tpPct, 4) : (t.tpPct!==''? fmt.num(t.tpPct,4): '—');
+
+    const notePreview = (t.note||'').replace(/\s+/g,' ').slice(0, 60);
+
+    return `
+      <tr>
+        <td class="mono">${fmt.dt(t.dt)}</td>
+        <td class="mono">${t.pair || '—'}</td>
+        <td><span class="tag ${t.side==='SHORT'?'bad':'good'}">${t.side}</span></td>
+        <td class="mono">${fmt.num(t.entry, 8)}</td>
+        <td class="mono">${slP} <span class="muted">(${slPct}%)</span></td>
+        <td class="mono">${tpP} <span class="muted">(${tpPct}%)</span></td>
+        <td class="mono">${fmt.num(t.lev, 2)}x</td>
+        <td class="mono">${fmt.num(t.margin, 2)}</td>
+        <td class="mono">${pos}</td>
+        <td class="mono">${slImp}</td>
+        <td class="mono">${tpImp}</td>
+        <td>${statusTag(t.status)}</td>
+        <td class="notePreview">${notePreview || '<span class="muted">—</span>'}</td>
+        <td>
+          <div class="miniBtns">
+            <button onclick="onDetail('${t.id}')">Detail</button>
+            <button class="primary" onclick="onEdit('${t.id}')">Edit</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  $('tbody').innerHTML = rows || `
+    <tr><td colspan="14" class="muted" style="padding:14px;">
+      Belum ada trade. Klik <b>+ New Trade</b> lalu isi form dan Save.
+    </td></tr>
+  `;
+
+  renderStats();
+}
+
+function renderStats(){
+  const trades = getTrades();
+  const total = trades.length;
+
+  const wins = trades.filter(t => t.status === true);
+  const losses = trades.filter(t => t.status === false);
+
+  const winCount = wins.length;
+  const lossCount = losses.length;
+  const judged = winCount + lossCount;
+  const wr = judged > 0 ? (winCount / judged) * 100 : 0;
+
+  const winImp = wins.map(t => computeDerivedForRow(t).tpImpact).filter(x => Number.isFinite(x));
+  const lossImp = losses.map(t => computeDerivedForRow(t).slImpact).filter(x => Number.isFinite(x));
+  const avg = (arr) => arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : null;
+
+  const ap = avg(winImp);
+  const al = avg(lossImp);
+
+  const rrs = trades.map(t => computeDerivedForRow(t).rr).filter(x => Number.isFinite(x));
+  const arrRR = avg(rrs);
+
+  $('s_total').textContent = String(total);
+  $('s_win').textContent = String(winCount);
+  $('s_loss').textContent = String(lossCount);
+  $('s_wr').textContent = `${fmt.num(wr, 1)}%`;
+
+  $('s_ap').textContent = ap == null ? '—' : fmt.pct(ap, 2);
+  $('s_al').textContent = al == null ? '—' : fmt.pct(al, 2);
+  $('s_arr').textContent = arrRR == null ? '—' : fmt.num(arrRR, 2);
+
+  const badNotes = trades.filter(t => !(t.note||'').trim()).length;
+  $('s_qc').textContent = total === 0 ? '—' : `${Math.max(0,total-badNotes)}/${total} notes OK`;
+}
+
+/* ------------------------------
+   Modal
+--------------------------------*/
+function openModal(title, body){
+  $('mTitle').textContent = title;
+  $('mBody').textContent = body;
+  $('modalBack').style.display = 'flex';
+}
+function closeModal(){ $('modalBack').style.display = 'none'; }
+$('mClose').addEventListener('click', closeModal);
+$('modalBack').addEventListener('click', (e)=>{ if (e.target === $('modalBack')) closeModal(); });
+
+window.onDetail = (id) => {
+  const t = findTrade(id);
+  if (!t) return;
+  const d = computeDerivedForRow(t);
+  const status = t.status === true ? '✅ Analisis benar' : t.status === false ? '❌ Analisis salah' : '⬜ Belum dinilai';
+
+  const text =
+`DATE: ${fmt.dt(t.dt)}
+PAIR: ${t.pair}
+SIDE: ${t.side}
+ENTRY: ${t.entry}
+MARGIN: ${t.margin}
+LEVERAGE: ${t.lev}x
+POSITION SIZE: ${d.positionSize != null ? fmt.num(d.positionSize,2) : '—'}
+
+SL: ${d.slPrice != null ? fmt.num(d.slPrice,8) : (t.slPrice||'—')}  |  ${Number.isFinite(d.slPct)? fmt.num(d.slPct,4): (t.slPct||'—')}%
+TP: ${d.tpPrice != null ? fmt.num(d.tpPrice,8) : (t.tpPrice||'—')}  |  ${Number.isFinite(d.tpPct)? fmt.num(d.tpPct,4): (t.tpPct||'—')}%
+
+SL IMPACT: ${d.slImpact != null ? fmt.num(d.slImpact,2) : '—'}%
+TP IMPACT: ${d.tpImpact != null ? fmt.num(d.tpImpact,2) : '—'}%
+EST LOSS: ${d.lossUSDT != null ? fmt.num(d.lossUSDT,2) : '—'} USDT
+EST PROFIT: ${d.profitUSDT != null ? fmt.num(d.profitUSDT,2) : '—'} USDT
+RR: ${d.rr != null ? fmt.num(d.rr,2) : '—'}
+
+RESULT: ${status}
+
+NOTE:
+${t.note || ''}`;
+
+  openModal(`Detail • ${t.pair} • ${t.side}`, text);
+};
+
+window.onEdit = (id) => {
+  const t = findTrade(id);
+  if (!t) return;
+  lastEdited = null;
+  setForm(t);
+};
+
+/* ------------------------------
+   Auth UI helpers
+--------------------------------*/
+function showAuthError(msg){
+  $('authErr').style.display = 'block';
+  $('authErr').textContent = msg;
+  $('authOk').style.display = 'none';
+}
+function showAuthOk(msg){
+  $('authOk').style.display = 'block';
+  $('authOk').textContent = msg;
+  $('authErr').style.display = 'none';
+}
+function clearAuthMsg(){
+  $('authErr').style.display = 'none';
+  $('authOk').style.display = 'none';
+}
+
+/* ------------------------------
+   ✅ FIXED AUTH FLOW
+--------------------------------*/
+async function doAuth(){
+  clearAuthMsg();
+
+  // ✅ PRECHECK: WebCrypto butuh HTTPS/localhost (secure context)
+  if (!window.isSecureContext || !window.crypto || !window.crypto.subtle) {
+    showAuthError(
+      "Browser kamu tidak mendukung WebCrypto di halaman ini.\n\n" +
+      "Solusi:\n" +
+      "1) Buka lewat HTTPS (GitHub Pages), bukan file://\n" +
+      "2) Jangan pakai in-app browser (WA/IG/Telegram). Pilih 'Open in Chrome'\n"
+    );
+    return;
+  }
+
+  const user = $('authUser').value.trim();
+  const pass = $('authPass').value;
+
+  if (!user || user.length < 2) return showAuthError('Clue/username minimal 2 karakter.');
+  if (!pass || pass.length < 4) return showAuthError('Password minimal 4 karakter.');
+
+  try {
+    // Import first (optional)
+    const file = $('authImport').files?.[0] || null;
+    if (file){
+      const text = await file.text();
+      await importVaultFromFile(text);
+      showAuthOk('Import file OK. Sekarang unlock pakai password yang benar.');
+    }
+
+    const mode = $('authMode').value;
+
+    // ✅ sha256 & exists DI DALAM try supaya kalau error ketangkep dan muncul di UI
+    const userHash = await sha256(user.trim().toLowerCase());
+    const exists = await vaultExists(userHash);
+
+    if (mode === 'create' || (mode === 'auto' && !exists)){
+      const r = await createVault(user, pass);
+      session.user = user;
+      session.userHash = r.userHash;
+      session.key = r.key;
+      session.vaultMeta = r.meta;
+      session.data = r.data;
+      showAuthOk('Vault dibuat & terbuka ✅');
+    }else{
+      const r = await unlockVault(user, pass);
+      session.user = user;
+      session.userHash = r.userHash;
+      session.key = r.key;
+      session.vaultMeta = r.meta;
+      session.data = r.data;
+      showAuthOk('Unlock sukses ✅');
+    }
+
+    // enter app
+    $('who').textContent = session.user;
+    $('auth').style.display = 'none';
+    $('app').style.display = 'block';
+
+    currentId = null;
+    lastEdited = null;
+    onNewTrade();
+    render();
+
+  } catch (e) {
+    showAuthError(`Gagal: ${e.message || e}`);
+  }
+}
+
+$('btnAuth').addEventListener('click', doAuth);
+$('btnAuthClear').addEventListener('click', ()=>{
+  $('authUser').value='';
+  $('authPass').value='';
+  $('authImport').value='';
+  clearAuthMsg();
+});
+
+/* ------------------------------
+   App actions
+--------------------------------*/
+function onNewTrade(){
+  const t = newTradeTemplate();
+  currentId = t.id;
+  $('modeLabel').textContent = 'Create';
+  lastEdited = null;
+  setForm(t);
+  syncStatusButtons(null);
+}
+$('btnNew').addEventListener('click', onNewTrade);
+
+$('btnLock').addEventListener('click', ()=>{
+  session = { user:null, userHash:null, key:null, vaultMeta:null, data:{version:1,trades:[]} };
+  $('app').style.display='none';
+  $('auth').style.display='flex';
+  $('authPass').value='';
+  $('authImport').value='';
+  clearAuthMsg();
+});
+
+$('btnSave').addEventListener('click', async ()=>{
+  const f = getForm();
+  const existing = currentId ? findTrade(currentId) : null;
+
+  const t = existing ? {...existing} : newTradeTemplate();
+  t.id = currentId || t.id;
+  t.dt = f.dt;
+  t.pair = f.pair;
+  t.side = f.side;
+  t.entry = f.entry;
+  t.margin = f.margin;
+  t.lev = f.lev;
+  t.slPct = $('f_sl_pct').value;
+  t.slPrice = $('f_sl_price').value;
+  t.tpPct = $('f_tp_pct').value;
+  t.tpPrice = $('f_tp_price').value;
+  t.note = f.note;
+  t.updatedAt = new Date().toISOString();
+
+  const errs = validateTrade(t);
+  if (errs.length){
+    openModal('Perbaiki dulu', errs.map(e=>`- ${e}`).join('\n'));
+    return;
+  }
+
+  upsertTrade(t);
+  await saveVault();
+  render();
+
+  $('modeLabel').textContent = 'Edit';
+  openModal('Saved ✅', 'Trade tersimpan (terenkripsi) di device ini.');
+});
+
+$('btnDelete').addEventListener('click', async ()=>{
+  if (!currentId) return;
+  const t = findTrade(currentId);
+  if (!t) return;
+  const ok = confirm(`Hapus trade ${t.pair} (${t.side})?`);
+  if (!ok) return;
+  deleteTrade(currentId);
+  await saveVault();
+  render();
+  onNewTrade();
+});
+
+$('btnMarkUnset').addEventListener('click', async ()=>{
+  const t = findTrade(currentId);
+  if (!t) return;
+  t.status = null;
+  t.updatedAt = new Date().toISOString();
+  upsertTrade(t);
+  await saveVault();
+  syncStatusButtons(null);
+  render();
+});
+$('btnMarkGood').addEventListener('click', async ()=>{
+  const t = findTrade(currentId);
+  if (!t) return;
+  t.status = true;
+  t.updatedAt = new Date().toISOString();
+  upsertTrade(t);
+  await saveVault();
+  syncStatusButtons(true);
+  render();
+});
+$('btnMarkBad').addEventListener('click', async ()=>{
+  const t = findTrade(currentId);
+  if (!t) return;
+  t.status = false;
+  t.updatedAt = new Date().toISOString();
+  upsertTrade(t);
+  await saveVault();
+  syncStatusButtons(false);
+  render();
+});
+
+$('q').addEventListener('input', render);
+$('filter').addEventListener('change', render);
+
+$('btnExport').addEventListener('click', ()=>{
+  try{
+    const json = exportCurrentVaultJSON();
+    const blob = new Blob([json], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const safeUser = (session.user || 'user').replace(/[^a-z0-9_\-]/gi,'_');
+    a.href = url;
+    a.download = `journal_${safeUser}_${new Date().toISOString().slice(0,10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }catch(e){
+    openModal('Export gagal', String(e.message || e));
+  }
+});
+
+$('btnImport').addEventListener('click', ()=> $('fileImport').click());
+$('fileImport').addEventListener('change', async ()=>{
+  const file = $('fileImport').files?.[0];
+  if (!file) return;
+  try{
+    const text = await file.text();
+    await importVaultFromFile(text);
+    openModal('Import OK ✅', "File masuk.\nLock → Unlock pakai clue+pw yang benar untuk buka data.");
+  }catch(e){
+    openModal('Import gagal', String(e.message || e));
+  }finally{
+    $('fileImport').value='';
+  }
+});
+
+/* ------------------------------
+   Live calc bindings
+--------------------------------*/
+function bindLive(id, key){
+  $(id).addEventListener('input', ()=>{
+    lastEdited = key;
+    syncCalcUI();
+  });
+}
+bindLive('f_entry','entry');
+bindLive('f_margin','margin');
+bindLive('f_lev','lev');
+
+bindLive('f_sl_pct','sl_pct');
+bindLive('f_sl_price','sl_price');
+bindLive('f_tp_pct','tp_pct');
+bindLive('f_tp_price','tp_price');
+
+$('f_side').addEventListener('change', ()=>{
+  lastEdited = 'sl_pct';
+  syncCalcUI();
+});
+
+/* init first trade when app enters */
+</script>
+</body>
+</html>
